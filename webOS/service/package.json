@@ -1,0 +1,9 @@
+{
+  "name": "com.onixplay.tv.service",
+  "version": "1.8.0",
+  "main": "service.js",
+  "description": "OnixPlay catalog and HTTP media bridge",
+  "engines": {
+    "node": ">=0.12"
+  }
+}

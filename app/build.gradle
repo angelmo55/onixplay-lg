@@ -1,0 +1,35 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'tv.orbita.app'
+    compileSdk 35
+    defaultConfig { applicationId 'com.onixplay.app'; minSdk 23; targetSdk 34; versionCode 9; versionName '1.8.0' }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_1_8; targetCompatibility JavaVersion.VERSION_1_8 }
+
+    buildTypes { debug { if (file('../signing/development.jks').exists()) }; release { if (file('../signing/development.jks').exists()); minifyEnabled false } }
+}
+
+def torrentVersion = '2.1.0-39'
+configurations { torrentNative }
+dependencies {
+    implementation "androidx.media3:media3-exoplayer:1.5.1"
+    implementation "androidx.media3:media3-exoplayer-hls:1.5.1"
+    implementation "androidx.media3:media3-exoplayer-dash:1.5.1"
+    implementation "org.libtorrent4j:libtorrent4j:${torrentVersion}"
+    ['arm', 'arm64', 'x86', 'x86_64'].each { architecture ->
+        torrentNative "org.libtorrent4j:libtorrent4j-android-${architecture}:${torrentVersion}"
+    }
+}
+
+def torrentLibraries = layout.buildDirectory.dir('generated/torrent-jni')
+tasks.register('extractTorrentNatives', Sync) {
+    from { configurations.torrentNative.collect { zipTree(it) } }
+    into torrentLibraries
+    include 'lib/**/*.so'
+    includeEmptyDirs = false
+    eachFile { path = path.substring('lib/'.length()) }
+}
+android {
+    sourceSets.main.jniLibs.srcDir(torrentLibraries)
+    packaging { jniLibs { useLegacyPackaging = true } }
+}
+tasks.named('preBuild').configure { dependsOn tasks.named('extractTorrentNatives') }

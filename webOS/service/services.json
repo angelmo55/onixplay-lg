@@ -1,0 +1,1 @@
+{"id":"com.onixplay.tv.service","description":"OnixPlay catalog and media support","services":[{"name":"com.onixplay.tv.service","commands":[{"name":"fetch","public":false},{"name":"catalog","public":false},{"name":"media","public":false},{"name":"ping","public":false},{"name":"prepare","public":false}]}]}

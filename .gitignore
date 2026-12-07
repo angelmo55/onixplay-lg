@@ -1,0 +1,13 @@
+.gradle/
+local.properties
+app/build/
+build/
+
+/signing/
+*.jks
+*.keystore
+.env*
+local.properties
+**/offline-code.bin
+**/issuer-bootstrap.json
+**/activation-private.der

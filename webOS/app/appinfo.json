@@ -1,0 +1,16 @@
+{
+  "id": "com.onixplay.tv",
+  "version": "1.8.0",
+  "vendor": "Onix Play",
+  "type": "web",
+  "main": "index.html",
+  "title": "Onix Play",
+  "icon": "icon.png",
+  "largeIcon": "largeIcon.png",
+  "bgColor": "#070b19",
+  "resolution": "1920x1080",
+  "disableBackHistoryAPI": true,
+  "requiredACG": [
+    "application.launcher"
+  ]
+}

@@ -1,0 +1,3 @@
+La aplicación usa las API de Android para la interfaz. La reproducción usa AndroidX Media3 ExoPlayer 1.5.1 con sus módulos HLS y DASH, además de las bibliotecas AndroidX y Guava, bajo Apache License 2.0. El APK integra libtorrent4j 2.1.0-39 (MIT) y las bibliotecas nativas de libtorrent distribuidas con él (BSD-3-Clause). Las compilaciones nativas usan Boost y OpenSSL. Los textos de licencia están en este directorio. VLC y los servidores de streaming externos se instalan por separado. El APK no incluye medios de los proveedores.
+
+El proyecto incluye el wrapper oficial de Gradle bajo Apache License 2.0. FenixFlix, Torrentio y Cinemeta son servicios independientes. Sus metadatos, catálogo y políticas los administran sus respectivos proveedores.

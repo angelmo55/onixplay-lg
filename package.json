@@ -1,0 +1,17 @@
+{
+  "name": "onixplay-lg",
+  "private": true,
+  "version": "1.8.0",
+  "scripts": {
+    "test": "node tests/providers-regression.cjs && node tests/smartplay-dom.cjs",
+    "build:webos": "node scripts/build-webos.cjs",
+    "test:webos": "node tests/webos-regression.cjs",
+    "test:lg": "node tests/webos-regression.cjs && node tests/webos-ui.cjs && node tests/webos-platform.cjs && node tests/webos-guide.cjs && node tests/webos-tls.cjs"
+  },
+  "devDependencies": {
+    "jsdom": "26.1.0",
+    "@babel/core": "8.1.2",
+    "@babel/preset-env": "8.0.7",
+    "@webos-tools/cli": "3.2.6"
+  }
+}

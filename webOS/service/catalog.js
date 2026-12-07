@@ -1,0 +1,37 @@
+'use strict';
+var guide=require('./guide'),net=require('./network'),resolveURL=require('url').resolve;
+var channels='https://fonte.example.invalid/',videos='https://fonte.example.invalid/',cache={},artwork;
+var extras={anime:'redeflix/links-animes.txt',dorama:'redeflix/links-doramas.txt'};
+function get(url){var old=cache[url];if(old&&old.until>Date.now())return old.value;
+ var value=net.text(url).catch(function(e){delete cache[url];throw e;});cache[url]={until:Date.now()+900000,value:value};
+ var keys=Object.keys(cache);while(keys.length>6)delete cache[keys.shift()];return value;}
+function lines(s){return s.replace(/^\uFEFF/,'').split(/\r?\n/).map(function(l){return l.trim();});}
+function web(u){return /^https?:\/\//i.test(u||'');}
+function source(url,label,headers){var s={url:url,name:label||'Saimo',_profile:'Saimo'};if(headers&&Object.keys(headers).length)s.behaviorHints={proxyHeaders:{request:headers}};return s;}
+function key(s){s=String(s||'');return (s.normalize?s.normalize('NFD').replace(/[\u0300-\u036f]/g,''):s).toLowerCase().trim();}
+function initial(s){var k=key(s);return /^[a-z]/.test(k)?k.charAt(0).toUpperCase():'#';}
+function meta(type,full,year,letter,chunk){var m=full.match(/^(.*?)\s*\((\d{4})\)$/);return {id:'saimo:'+type+'|'+full+'|'+(year||''),type:type,name:m?m[1]:full,year:year||(m?m[2]:''),_saimoName:full,_saimoLetter:letter||initial(full),_saimoChunk:chunk||'',_addon:'saimo'};}
+function path(type,letter){return (type==='movie'?'filmes-':'series-')+encodeURIComponent(letter)+'.txt';}
+function browse(type,letter){return get(videos+(extras[type]||path(type,letter))).then(function(text){return lines(text).filter(function(l){return l&&l.charAt(0)!=='#'||l.indexOf('\t')>=0;}).reduce(function(out,l){
+ if(extras[type]){if(l.charAt(0)!=='@')return out;l=l.slice(1);}var f=l.split('\t');
+ if((extras[type]&&initial(f[0])===letter)||(!extras[type]&&f.length>=(type==='movie'?2:4)))out.push(meta(type,f[0],type==='movie'?'':f[1],letter,extras[type]||f[2]));return out;},[]);});}
+function parseLive(texts){var found={};texts.forEach(function(text){
+ var channel,current,protectedSource=false;
+ function flush(){if(channel&&current&&web(current.url)&&!protectedSource&&!channel.streams.some(function(s){return s.url===current.url;}))channel.streams.push(current);current=null;protectedSource=false;}
+ function pick(name,group,logo){var id=key(name).replace(/ (hd|fhd)$/,'');channel=found[id];if(!channel){channel=meta('live',name);channel.streams=[];found[id]=channel;}channel.group=channel.group||group||'';channel.logo=channel.logo||logo||'';}
+ if(/^#EXTM3U/.test(text.trim())){var entry;lines(text).forEach(function(l){if(l.indexOf('#EXTINF')===0){var name=l.slice(l.lastIndexOf(',')+1),group=/group-title="([^"]*)"/.exec(l),logo=/tvg-logo="([^"]*)"/.exec(l);entry={name:name,group:group&&group[1],logo:logo&&logo[1]};}else if(entry&&web(l)){pick(entry.name,entry.group,entry.logo);channel.streams.push(source(l));entry=null;}});return;}
+ lines(text).concat(['canal:']).forEach(function(l){var m=/^([\w-]+):\s*(.*)$/.exec(l);if(!m)return;var f=m[1].toLowerCase(),v=m[2];
+ if(f==='canal'){flush();channel=null;if(v)pick(v);}else if(channel&&f==='fonte'){flush();current=source(v);}else if(channel){if(f==='logo')channel.logo=v;if(f==='categoria')channel.group=v;if(current){if(f==='nome'||f==='qualidade')current.name=v;if(f==='chave'&&v)protectedSource=true;if(f==='referer'||f==='agente'){current.behaviorHints=current.behaviorHints||{proxyHeaders:{request:{}}};current.behaviorHints.proxyHeaders.request[f==='referer'?'Referer':'User-Agent']=v;}}}});
+});return Object.keys(found).map(function(k){return found[k];});}
+function live(){return Promise.all(['catalogo.txt','canais.txt'].map(function(p){return get(channels+p).catch(function(){return '';});})).then(function(texts){if(!texts[0]&&!texts[1])throw new Error('Listas no disponibles');return parseLive(texts);});}
+function bases(text){var b={};lines(text).forEach(function(l){var m=/^base:\s*(\d+)\s+(\S+)/.exec(l);if(m&&web(m[2]))b[m[1]]=m[2].replace(/\/?$/,'/');});return b;}
+function expand(value,b){if(web(value))return value;var m=/^(\d+):(.+)$/.exec(value);if(!m||!b[m[1]])return '';var parts=m[2].split('?'),file=parts.shift();if(!/\.[a-z0-9]+$/i.test(file))file+='.mp4';return b[m[1]]+file+(parts.length?'?'+parts.join('?'):'');}
+function sources(text,label,b){return text.split(',').map(function(u){return source(expand(u,b),label);}).filter(function(s){return web(s.url);});}
+function detail(item){if(item.type==='live')return Promise.resolve(item);return get(videos+'indice.txt').then(function(index){var b=bases(index),type=item.type,full=item._saimoName||item.name,letter=item._saimoLetter||initial(full),route=extras[type];
+ if(type==='movie')return get(videos+path(type,letter)).then(function(text){var out=Object.assign({},item,{streams:[]});lines(text).some(function(l){var f=l.split('\t');if(f[0]!==full)return false;f.slice(1).forEach(function(s){var eq=s.indexOf('=');if(eq>0)out.streams=out.streams.concat(sources(s.slice(eq+1),s.slice(0,eq),b));});return true;});return out;});
+ var routeTask=route?Promise.resolve(route):/^\d+$/.test(item._saimoChunk||'')?Promise.resolve('series-'+encodeURIComponent(letter)+'-'+item._saimoChunk+'.txt'):browse('series',letter).then(function(list){var v=list.filter(function(x){return x._saimoName===full&&x.year===item.year;})[0];if(!v)throw new Error('Serie no encontrada');return 'series-'+encodeURIComponent(letter)+'-'+v._saimoChunk+'.txt';});
+ return routeTask.then(function(route){return get(videos+route);}).then(function(text){var episodes={},selected=false;lines(text).forEach(function(l){if(l.charAt(0)==='@'){var a=l.slice(1).split('\t');selected=a[0]===full&&(a[1]||'')===(item.year||'');}else if(selected){var f=l.split('\t');if(f.length<4||!/^\d+$/.test(f[0])||!/^\d+$/.test(f[1]))return;var id=item.id+':'+f[0]+':'+f[1],e=episodes[id]||(episodes[id]={id:id,season:Number(f[0]),episode:Number(f[1]),streams:[]});e.streams=e.streams.concat(sources(f[3],f[2],b));}});return Object.assign({},item,{videos:Object.keys(episodes).map(function(k){return episodes[k];})});});
+});}
+function covers(items){if(!artwork)artwork=get(videos+'fichas.txt').then(function(text){var map={},base='https://image.tmdb.org/t/p/w342';lines(text).forEach(function(l){if(l.indexOf('capa:')===0)base=l.slice(5).trim().replace(/\/$/,'');var f=l.split('\t');if(f.length>3)map[f[0]+'|'+f[1]]={poster:f[3].charAt(0)==='/'?base+f[3]:f[3],_tmdbId:f[2],genres:(f[4]||'').split(',')};});return map;}).catch(function(e){artwork=null;throw e;});return artwork.then(function(map){return items.map(function(i){return Object.assign({},i,map[(i.type==='movie'?'f':'s')+'|'+i._saimoName]||map[(i.type==='movie'?'f':'s')+'|'+i.name+' ('+i.year+')']||{});});});}
+function request(action,args){if(action==='saimo.guide')return guide.guide(args.channel||'');if(action==='saimo.live')return live();if(action==='saimo.browse')return browse(args.type,args.letter);if(action==='saimo.resolve')return detail(args.item);if(action==='saimo.metadata')return covers([args.item]).then(function(a){return a[0];});if(action==='saimo.artwork')return covers(args.items);if(action==='saimo.refresh'){guide.clear();cache={};artwork=null;return Promise.resolve({});}return Promise.reject(new Error('Unknown operation'));}
+module.exports={request:request,parseLive:parseLive,expand:expand,bases:bases};

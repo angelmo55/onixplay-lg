@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=1920" id="viewport">
+<!-- Android and Google TV use the same landscape canvas. -->
+<title>Ónix Play</title>
+<link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/onix.css">
+<link rel="stylesheet" href="css/lg-ui.css"><link rel="stylesheet" href="css/lg-onix.css"></head>
+<body class="webos">
+
+<!-- ===== Configuración / login ===== -->
+<section id="setup" class="screen">
+  <div class="setup-box">
+    <div class="logo"><span class="logo-mark"></span>ÓNIX <b>PLAY</b></div>
+    <h1>Conecta tu lista</h1><button class="f pill" id="setupProfiles">‹ Perfiles de Ónix</button>
+    <p class="sub">Introduce los datos de tu proveedor. Se guardan solo en este televisor.</p>
+
+    <div class="tabs">
+      <button class="f tab on" data-mode="x" id="tabX">Xtream Codes</button>
+      <button class="f tab" data-mode="m" id="tabM">Lista M3U</button>
+    </div>
+
+    <div class="profiles-section">
+      <p class="sub" style="margin-bottom: 10px; font-size: 20px;">Perfiles:</p>
+      <div class="profiles-bar" id="profilesBar">
+        <button class="f profile-btn on" data-profile="Casa 1">Casa 1</button>
+        <button class="f profile-btn" data-profile="Casa 2">Casa 2</button>
+        <button class="f profile-btn" data-profile="Casa 3">Casa 3</button>
+      </div>
+    </div>
+
+    <label>Nombre del perfil<input class="f" id="inProfileName" placeholder="Mi lista IPTV" autocomplete="off"></label>
+    <div id="formX">
+      <label>Servidor (URL)<input class="f" id="inServer" type="text" placeholder="https://fonte.example.invalid" autocomplete="off"></label>
+      <label>Usuario<input class="f" id="inUser" type="text" placeholder="usuario" autocomplete="off"></label>
+      <label>Contraseña<input class="f" id="inPass" type="password" placeholder="contraseña" autocomplete="off"></label>
+    </div>
+    <div id="formM" class="hidden">
+      <label>URL de la lista M3U<input class="f" id="inM3u" type="text" placeholder="https://fonte.example.invalid/lista.m3u" autocomplete="off"></label>
+    </div>
+
+    <div class="err" id="setupErr"></div>
+    <button class="f btn primary big" id="btnLogin">Entrar</button>
+    <p class="hint">Pulsa OK sobre un campo para abrir el teclado. Usa solo listas a las que tengas derecho de acceso.</p>
+  </div>
+</section>
+
+<!-- ===== Inicio ===== -->
+<section id="home" class="screen">
+  <aside class="cinema-nav" aria-label="Navegación principal">
+    <div class="logo"><span class="logo-mark"></span>ÓNIX <b>PLAY</b></div>
+    <button class="f side-item selected" data-home="true"><span>⌂</span>Inicio</button>
+    <button class="f side-item c-live" data-go="live"><span>◉</span>En directo<small id="nLive" class="hidden"></small></button>
+    <button class="f side-item c-movies" data-go="movies"><span>▣</span>Películas<small id="nMovies" class="hidden"></small></button>
+    <button class="f side-item c-series" data-go="series"><span>▤</span>Series<small id="nSeries" class="hidden"></small></button>
+    <button class="f side-item" data-go="fav"><span>◇</span>Mi lista</button>
+    <button class="f side-item" data-go="settings"><span>⚙</span>Ajustes</button>
+    <button class="f side-item" data-go="logout"><span>◯</span>Perfiles</button>
+  </aside>
+  <main class="cinema-feed">
+    <header class="top cinema-top"><div class="logo mobile-brand"><span class="logo-mark"></span>ÓNIX <b>PLAY</b></div><div class="quick-tabs"><button class="f tab-chip active" data-home="true">Inicio</button><button class="f tab-chip" data-go="movies">Películas</button><button class="f tab-chip" data-go="series">Series</button><button class="f tab-chip" data-go="live">En directo</button><button class="f tab-chip" data-go="fav">Mi lista</button></div><div class="top-r"><button class="f pill account-chip" data-account="overview">✦ Mi cuenta</button><button class="f pill" id="homeProfile">Perfiles</button><button class="f icon-chip" data-go="settings" aria-label="Ajustes">⚙</button><span id="acct" class="hidden"></span><span id="clock"></span></div></header>
+    <div class="onix-hero" id="onixHero"><div class="hero-art" id="heroArt"></div><div class="hero-copy"><p class="eyebrow">DESTACADO DEL PERFIL</p><h1 id="heroTitle">Tu universo de entretenimiento</h1><p id="heroPlot">Cine, series y televisión. Todo en tu perfil.</p><div class="hero-actions"><button class="f btn primary" id="heroPlay">▶ Explorar cine</button><button class="f btn" id="heroInfo">Más información</button></div><div id="heroDots" class="hero-dots"></div></div></div>
+    <div class="home-rail hidden" id="continueRail"><h2>Continuar viendo</h2><div class="home-posters landscape" id="continuePosters"></div></div>
+    <div class="home-rail hidden" id="featuredRail"><h2>Películas para ti</h2><div class="home-posters" id="featuredPosters"></div></div>
+    <div class="home-rail hidden" id="seriesRail"><h2>Series destacadas</h2><div class="home-posters" id="seriesPosters"></div></div>
+    <div class="home-rail hidden" id="liveRail"><h2>En directo</h2><div class="home-posters landscape" id="livePosters"></div></div>
+    <div id="homeStatus" role="status" class="home-status">Cargando catálogo…</div>
+  </main>
+</section>
+
+<!-- Membership user interface. Billing is deliberately inactive until a verified backend exists. -->
+<section id="account" class="screen membership-screen">
+  <header class="top"><div class="logo"><span class="logo-mark"></span>ÓNIX <b>PLAY</b></div><button class="f pill" id="accountBack">‹ Volver</button></header>
+  <div class="member-heading"><p class="eyebrow">CENTRO DE CUENTA</p><h1>Tu experiencia Ónix</h1><p>Gestiona tu membresía y tus dispositivos desde un solo lugar.</p></div>
+  <nav class="member-tabs"><button class="f pill" data-account-tab="overview">Mi cuenta</button><button class="f pill" data-account-tab="plans">Planes</button><button class="f pill" data-account-tab="orders">Pedidos</button><button class="f pill" data-account-tab="coupon">Cupones</button><button class="f pill" data-account-tab="devices">Dispositivos</button></nav>
+  <div id="accountContent" class="member-content"></div>
+</section>
+
+<!-- ===== Explorador (TV / Películas / Series) ===== -->
+<section id="browse" class="screen">
+  <header class="top">
+    <div class="crumb"><button class="f pill" id="bBack">‹ Atrás</button><h2 id="bTitle"></h2></div>
+    <input class="f search" id="bSearch" type="text" placeholder="🔍 Buscar en esta categoría" autocomplete="off">
+  </header>
+  <div class="cols" id="bCols">
+    <nav class="cats" id="bCats"></nav>
+    <div class="list-wrap">
+      <div id="bList" class="list"></div>
+      <div id="bEmpty" class="empty hidden"></div>
+    </div>
+    <aside class="preview" id="bPrev">
+      <div class="pv-video" id="pvVideo"><span>Selecciona un canal</span></div>
+      <h3 id="pvTitle"></h3>
+      <p id="pvSub"></p>
+      <p class="keys">OK: ver / pantalla completa &nbsp;·&nbsp; <b class="y">●</b> Amarillo: favorito</p>
+    </aside>
+  </div>
+</section>
+
+<!-- ===== Detalle (película / serie) ===== -->
+<section id="detail" class="screen">
+  <div class="d-bg" id="dBg"></div>
+  <header class="top"><button class="f pill" id="dBack">‹ Atrás</button></header>
+  <div class="d-body">
+    <img id="dPoster" alt="">
+    <div class="d-info">
+      <h1 id="dTitle"></h1>
+      <div class="meta" id="dMeta"></div>
+      <p id="dPlot"></p>
+      <button class="f btn primary big" id="dPlay">▶ Reproducir</button>
+      <div class="seasons" id="dSeasons"></div>
+      <div class="eps" id="dEps"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== Ajustes ===== -->
+<section id="settings" class="screen">
+  <header class="top"><div class="crumb"><button class="f pill" id="sBack">‹ Atrás</button><h2>Ajustes</h2></div></header>
+  <div class="s-body"><div id="orbitaSettings"></div>
+    <div class="s-row"><span>Servidor</span><b id="sServer"></b></div>
+    <div class="s-row"><span>Usuario</span><b id="sUser"></b></div>
+    <div class="s-row"><span>Estado de la cuenta</span><b id="sStatus"></b></div>
+    <div class="s-row"><span>Vence</span><b id="sExp"></b></div>
+    <div class="s-row"><span>Conexiones máx.</span><b id="sConn"></b></div>
+    <div class="s-row"><span>Formato de TV en vivo</span>
+      <button class="f pill" id="sFmt">m3u8</button></div>
+    <div class="s-row"><span>Borrar favoritos y progreso</span>
+      <button class="f pill" id="sClear">Borrar</button></div>
+  </div>
+</section>
+
+
+<section id="profiles" class="screen">
+  <header class="top"><div class="logo"><span class="logo-mark"></span>ÓNIX <b>PLAY</b></div><span class="edition">CINEMA PREMIUM · 1.8.0</span></header>
+  <div class="profile-heading"><div><p class="eyebrow">TU ENTRETENIMIENTO, ORGANIZADO</p><h1>Elige tu perfil</h1><p class="sub">Cada proveedor conserva su catálogo, favoritos y configuración.</p></div><div class="edit-actions"><button class="f pill account-chip" data-account="overview">✦ Mi cuenta</button><button class="f pill" id="myPlaylist">Mi lista IPTV</button><button class="f pill" id="manageAddons">＋ Complementos</button></div></div>
+  <div id="providerGrid" class="provider-grid"></div>
+  <p id="profileStatus" class="profile-status" role="status"></p>
+</section>
+<section id="addons" class="screen">
+  <header class="top"><div class="crumb"><button class="f pill" id="addonsBack">‹ Perfiles</button><h2>Complementos y configuración</h2></div></header>
+  <div class="addon-columns"><div id="addonList" class="addon-list"></div><div class="addon-editor">
+    <h2 id="editTitle">Añadir complemento</h2><p class="sub" id="editNote">Pega el manifiesto HTTPS de tu proveedor.</p>
+    <label>Nombre<input class="f" id="addonName" autocomplete="off"></label>
+    <label>Manifiesto del complemento<input class="f" id="addonUrl" placeholder="https://fonte.example.invalid/manifest.json" autocomplete="off"></label>
+    <div class="edit-actions"><button class="f btn primary" id="saveAddon">Guardar y activar</button><button class="f pill" id="configureAddon">Configurar en navegador</button><button class="f pill" id="newAddon">＋ Nuevo</button></div>
+    <p id="addonStatus" role="status" class="profile-status"></p>
+    <div class="webos-engine"><h3>Torrents en LG</h3><p class="hint">Necesitan un motor HTTP externo. Los enlaces directos utilizan el reproductor de la TV.</p><label>Motor externo (opcional)<input id="webosEngine" class="f" placeholder="https://fonte.example.invalid" autocomplete="off"></label><button id="saveWebosEngine" class="f pill">Guardar motor</button></div><div id="supplements" class="supplements"></div>
+  </div></div>
+</section>
+<section id="sources" class="screen">
+ <header class="top"><div class="crumb"><button class="f pill" id="sourcesBack">‹ Atrás</button><h2>Elige una fuente</h2></div><button id="refreshSources" class="f pill">↻ Actualizar fuentes</button></header>
+ <p class="sub" id="sourceTitle"></p><div id="sourceList" class="source-list"></div>
+ <p class="hint">HTTP/HLS se reproduce directamente. Los torrents necesitan pares disponibles y espacio temporal en el dispositivo.</p>
+</section>
+
+<!-- ===== Reproductor ===== -->
+<video id="vid" playsinline></video>
+<div id="osd" class="osd hidden">
+  <div class="osd-top"><span id="osdTitle"></span><span id="osdClock"></span></div>
+  <div class="osd-bot">
+    <div class="osd-line"><span id="osdState">▶</span><span id="osdCur">0:00</span>
+      <div class="bar"><i id="osdBar"></i></div><span id="osdDur">0:00</span></div>
+    <div class="osd-hint" id="osdHint"></div><div id="osdNavigation"><button id="osdPrevious" class="f pill hidden" aria-label="Anterior episodio"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 5h2v14H4zM18 5v14L7 12z"/></svg></button><button id="osdNext" class="f pill hidden" aria-label="Siguiente episodio"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M18 5h2v14h-2zM6 5v14l11-7z"/></svg></button></div>
+  </div>
+</div>
+<div id="busy" class="busy hidden"><i></i><span id="busyTxt">Cargando…</span></div>
+<div id="toast" class="toast hidden"></div>
+
+<script src="js/platform.js"></script>
+<script src="js/providers.js"></script>
+<script src="js/translations.js"></script>
+<script src="js/settings.js"></script>
+<script src="js/app.js"></script>
+<script src="js/lg-ui.js"></script><script src="js/lg-intro.js"></script></body>
+</html>
